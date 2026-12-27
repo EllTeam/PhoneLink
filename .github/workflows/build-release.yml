@@ -1,0 +1,61 @@
+name: Build Remote Hub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Hämta kod
+        uses: actions/checkout@v4
+
+      - name: Installera Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installera beroenden
+        run: pip install customtkinter pynput aiohttp zeroconf pyinstaller
+
+      - name: Bygg Remote Hub (Windows)
+        if: matrix.os == 'windows-latest'
+        run: pyinstaller --noconsole --onefile --name "RemoteHub-Windows" --collect-all customtkinter --hidden-import=pynput.keyboard._win32 --hidden-import=pynput.mouse._win32 --hidden-import=zeroconf._utils.ipaddress --hidden-import=zeroconf._handlers.answers remote_hub.py
+
+      - name: Testa att Windows-appen startar utan krasch
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath ".\dist\RemoteHub-Windows.exe" -PassThru
+          Start-Sleep -Seconds 5
+          if ($proc.HasExited) {
+            Write-Error "RemoteHub-Windows.exe kraschade direkt vid start!"
+            exit 1
+          }
+          Write-Host "SUCCÉ: Windows-appen körs stabilt!"
+          Stop-Process -Id $proc.Id -Force
+
+      - name: Bygg Remote Hub (Mac DMG)
+        if: matrix.os == 'macos-latest'
+        run: |
+          pyinstaller --windowed --name "RemoteHub" --collect-all customtkinter --hidden-import=zeroconf._utils.ipaddress --hidden-import=zeroconf._handlers.answers remote_hub.py
+          mkdir -p dmg_folder
+          cp -R dist/RemoteHub.app dmg_folder/
+          ln -s /Applications dmg_folder/Applications
+          hdiutil create -volname "Remote Hub" -srcfolder dmg_folder -ov -format UDZO RemoteHub-Mac.dmg
+
+      - name: Ladda upp till GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/RemoteHub-Windows.exe
+            RemoteHub-Mac.dmg
