@@ -257,11 +257,17 @@ class RemoteHubApp(ctk.CTk):
         self.status_label.configure(text="Ansluter till rum...", text_color="#E0A800")
         self.refresh_live_watermark()
 
-        self.mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-        self.mqtt_client.on_connect = self.on_mqtt_connect
-        self.mqtt_client.on_message = self.on_mqtt_message
-        self.mqtt_client.connect_async(MQTT_BROKER, MQTT_PORT, 60)
-        self.mqtt_client.loop_start()
+        try:
+            self.mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, transport="websockets")
+            self.mqtt_client.tls_set()
+            self.mqtt_client.ws_set_options(path="/mqtt")
+            self.mqtt_client.on_connect = self.on_mqtt_connect
+            self.mqtt_client.on_message = self.on_mqtt_message
+            self.mqtt_client.connect_async(MQTT_BROKER, 8084, 60)
+            self.mqtt_client.loop_start()
+        except Exception as e:
+            self.status_label.configure(text=f"Anslutningsfel: {e}", text_color="#D9534F")
+
 
     def stop_hosting(self):
         self.is_hosting = False

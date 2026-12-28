@@ -31,21 +31,25 @@ function connectToPC() {
   }
 
   currentRoom = code;
-  err.textContent = "Ansluter till rum " + code + "...";
+  err.textContent = "Kopplar upp mot servern...";
 
   if (client) {
     client.end();
   }
 
-  client = mqtt.connect("wss://broker.emqx.io:8084/mqtt");
+  client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+    connectTimeout: 5000,
+    reconnectPeriod: 0
+  });
 
   const timeout = setTimeout(() => {
     if (document.getElementById("connect-view").classList.contains("active")) {
-      err.textContent = "Hittade ingen dator med rumskod " + code + ". Är Host PC igång?";
+      err.textContent = "Inget svar från rum " + code + ". Kontrollera att datorn visar 'Redo!'";
     }
-  }, 6000);
+  }, 7000);
 
   client.on("connect", () => {
+    err.textContent = "Ansluten till server! Söker efter dator (" + code + ")...";
     client.subscribe("ellteam/phonelink/" + currentRoom + "/to_phone");
     sendToPC({ type: "join" });
   });
@@ -78,8 +82,9 @@ function connectToPC() {
     }
   });
 
-  client.on("error", () => {
-    err.textContent = "Nätverksfel vid anslutning.";
+  client.on("error", (e) => {
+    clearTimeout(timeout);
+    err.textContent = "Kunde inte nå servern: " + (e.message || "Nätverksfel");
   });
 }
 
