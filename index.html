@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PhoneLink - Remote Hub</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+
+  <!-- 1. ANSLUTNINGSVY (RUMSKOD) -->
+  <div id="connect-view" class="view active">
+    <h1>PhoneLink</h1>
+    <p class="sub">Öppna Remote Hub på datorn och tryck på Host PC.<br>Skriv in den 4-siffriga rumskoden här:</p>
+    <input type="tel" id="room-input" maxlength="4" placeholder="1234" />
+    <button onclick="connectToPC()">Anslut till rum</button>
+    <div id="connect-error" class="error"></div>
+
+    <div class="download-box">
+      <p class="sub download-title">Ladda ner Remote Hub till datorn:</p>
+      <a href="DIN_GITHUB_LANK_WIN" class="download-link">
+        <button type="button" class="secondary">🪟 Ladda ner för Windows (.exe)</button>
+      </a>
+      <a href="DIN_GITHUB_LANK_MAC" class="download-link">
+        <button type="button" class="secondary">🍎 Ladda ner för Mac (.dmg)</button>
+      </a>
+    </div>
+  </div>
+
+  <!-- 2. PIN-KODSVY -->
+  <div id="pin-view" class="view">
+    <h1>Lås upp dator</h1>
+    <p class="sub" id="pin-pc-name">Datorn kräver en PIN-kod (4–6 siffror)</p>
+    <input type="tel" id="pin-input" maxlength="6" placeholder="••••" />
+    <button onclick="submitPin()">Lås upp</button>
+    <button class="secondary" style="margin-top:10px;" onclick="disconnect()">Avbryt</button>
+    <div id="pin-error" class="error"></div>
+  </div>
+
+  <!-- 3. STYRVY (JOYSTICK & TANGENTBORD) -->
+  <div id="control-view" class="view">
+    <div class="top-bar">
+      <span class="pc-badge" id="connected-pc-label">Ansluten</span>
+      <button class="disconnect-btn" onclick="disconnect()">Koppla från</button>
+    </div>
+
+    <div class="keyboard-section">
+      <button id="kb-btn" onclick="openKeyboard()">⌨️ Öppna tangentbord</button>
+      <div class="quick-keys">
+        <button onclick="sendKey('esc')">Esc</button>
+        <button onclick="sendKey('tab')">Tab</button>
+        <button onclick="sendKey('backspace')">⌫</button>
+        <button onclick="sendKey('enter')">Enter ↵</button>
+        <button onclick="sendKey('space')">Space</button>
+      </div>
+      <input type="text" id="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+    </div>
+
+    <div class="joystick-area">
+      <div id="joystick-base">
+        <div id="joystick-knob"></div>
+      </div>
+    </div>
+
+    <div class="mouse-buttons">
+      <button onclick="sendClick('left')">Vänsterklick</button>
+      <button onclick="sendClick('right')">Högerklick</button>
+    </div>
+  </div>
+
+  <!-- Vattenstämpel -->
+  <div id="watermark">Hosting PC - Remote Hub</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
