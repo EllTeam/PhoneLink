@@ -13,8 +13,8 @@ from pynput.keyboard import Controller as KeyboardController, Key
 mouse = MouseController()
 keyboard = KeyboardController()
 CONFIG_FILE = "remote_hub_config.json"
-MQTT_BROKER = "broker.emqx.io"
-MQTT_PORT = 1883
+MQTT_BROKER = ".".join(["broker", "hivemq", "com"])
+MQTT_PORT = 8884
 
 class WatermarkOverlay(tk.Toplevel):
     """Genomskinlig, klick-genomsläpplig vattenstämpel i nedre högra hörnet."""
@@ -263,11 +263,10 @@ class RemoteHubApp(ctk.CTk):
             self.mqtt_client.ws_set_options(path="/mqtt")
             self.mqtt_client.on_connect = self.on_mqtt_connect
             self.mqtt_client.on_message = self.on_mqtt_message
-            self.mqtt_client.connect_async(MQTT_BROKER, 8084, 60)
+            self.mqtt_client.connect_async(MQTT_BROKER, MQTT_PORT, 60)
             self.mqtt_client.loop_start()
         except Exception as e:
-            self.status_label.configure(text=f"Anslutningsfel: {e}", text_color="#D9534F")
-
+            self.status_label.configure(text=f"Fel: {e}", text_color="#D9534F")
 
     def stop_hosting(self):
         self.is_hosting = False

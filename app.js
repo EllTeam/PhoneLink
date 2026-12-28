@@ -25,33 +25,52 @@ function sendToPC(payload) {
 function connectToPC() {
   const code = document.getElementById("room-input").value.trim();
   const err = document.getElementById("connect-error");
+
+  if (typeof mqtt === "undefined") {
+    err.textContent = "FEL: MQTT-biblioteket laddades inte (kontrollera CDN-länken i index.html).";
+    return;
+  }
+
   if (code.length !== 4 || isNaN(code)) {
     err.textContent = "Skriv in en 4-siffrig rumskod.";
     return;
   }
 
   currentRoom = code;
-  err.textContent = "Kopplar upp mot servern...";
+  err.textContent = "Kopplar upp mot broker...";
 
   if (client) {
-    client.end();
+    client.end(true);
   }
 
-  client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
-    connectTimeout: 5000,
-    reconnectPeriod: 0
-  });
+  const host = ["broker", "hivemq", "com"].join(".");
+  const brokerUrl = "wss://" + host + ":8884/mqtt";
+
+  try {
+    client = mqtt.connect(brokerUrl, {
+      connectTimeout: 6000,
+      reconnectPeriod: 0
+    });
+  } catch (e) {
+    err.textContent = "Krasch vid start: " + e.message;
+    return;
+  }
 
   const timeout = setTimeout(() => {
     if (document.getElementById("connect-view").classList.contains("active")) {
-      err.textContent = "Inget svar från rum " + code + ". Kontrollera att datorn visar 'Redo!'";
+      err.textContent = "Timeout (6s): Fick inget svar från rum " + code + ". Är Host PC igång?";
     }
-  }, 7000);
+  }, 6000);
 
   client.on("connect", () => {
-    err.textContent = "Ansluten till server! Söker efter dator (" + code + ")...";
-    client.subscribe("ellteam/phonelink/" + currentRoom + "/to_phone");
-    sendToPC({ type: "join" });
+    err.textContent = "Ansluten till server! Väntar på dator (" + code + ")...";
+    client.subscribe("ellteam/phonelink/" + currentRoom + "/to_phone", (subErr) => {
+      if (subErr) {
+        err.textContent = "Subscribe-fel: " + subErr.message;
+      } else {
+        sendToPC({ type: "join" });
+      }
+    });
   });
 
   client.on("message", (topic, message) => {
@@ -84,7 +103,17 @@ function connectToPC() {
 
   client.on("error", (e) => {
     clearTimeout(timeout);
-    err.textContent = "Kunde inte nå servern: " + (e.message || "Nätverksfel");
+    err.textContent = "MQTT Error: " + (e && e.message ? e.message : JSON.stringify(e));
+  });
+
+  client.on("close", () => {
+    if (
+      document.getElementById("connect-view").classList.contains("active") &&
+      err.textContent === "Kopplar upp mot broker..."
+    ) {
+      clearTimeout(timeout);
+      err.textContent = "Anslutningen stängdes av servern eller brandväggen (port 8884).";
+    }
   });
 }
 
