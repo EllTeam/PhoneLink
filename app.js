@@ -19,7 +19,7 @@ function setWatermark(visible) {
 }
 
 function connectToPC() {
-  const ip = document.getElementById("ip-input").value.trim();
+  const ip = document.getElementById("ip-input").value.trim().replaceAll(",", ".");
   const err = document.getElementById("connect-error");
   if (!ip) {
     err.textContent = "Skriv in datorns IP-adress.";
